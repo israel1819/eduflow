@@ -1,0 +1,53 @@
+# ===========================================================================
+# EduFlow Backend — Python Dependencies
+# ===========================================================================
+
+# Core Framework
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9          # Required for UploadFile / Form data
+
+# Database
+sqlalchemy[asyncio]==2.0.35
+alembic==1.13.2
+asyncpg==0.29.0                  # Async PostgreSQL driver
+
+# Data Validation
+pydantic==2.9.2
+pydantic[email]==2.9.2           # EmailStr support
+pydantic-settings==2.5.2         # .env file loading
+
+# Authentication
+python-jose[cryptography]==3.3.0  # JWT encode/decode
+passlib[bcrypt]==1.7.4            # Password hashing
+
+# Cache & Background Tasks
+celery==5.4.0
+redis==5.1.1                     # Celery broker; also used for chat history
+flower==2.0.1                    # Celery monitoring UI
+
+# File Uploads & Storage
+boto3==1.35.32                   # AWS S3 client
+aiofiles==24.1.0
+
+# External Services
+razorpay==1.4.1                  # Payment gateway
+sendgrid==6.11.0                 # Email service
+twilio==9.3.4                    # SMS service
+firebase-admin==6.5.0            # Push notifications
+openai==1.50.0                   # AI chatbot
+
+# PDF Generation
+weasyprint==62.3                 # HTML/CSS to PDF
+jinja2==3.1.4                   # HTML templating for emails and PDFs
+
+# Utilities
+python-dotenv==1.0.1
+
+# Development / Testing
+pytest==8.3.3
+pytest-asyncio==0.24.0
+httpx==0.27.2                    # Async HTTP client for testing FastAPI
+coverage==7.6.1
+ruff==0.6.8                     # Fast Python linter
+mypy==1.11.2                    # Static type checker
