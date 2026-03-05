@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\Israel Elisha\OneDrive\Desktop\eduflow\eduflow\test.py", line 3, in <module>
+    import app.main
+  File "C:\Users\Israel Elisha\OneDrive\Desktop\eduflow\eduflow\app\main.py", line 27, in <module>
+    from app.routers import auth, attendance, leave, fees, results, announcements, exams, chatbot, department, timetables
+  File "C:\Users\Israel Elisha\OneDrive\Desktop\eduflow\eduflow\app\routers\__init__.py", line 3, in <module>
+    from app.routers import auth, attendance, leave, fees, results, announcements, exams, chatbot
+  File "C:\Users\Israel Elisha\OneDrive\Desktop\eduflow\eduflow\app\routers\exams.py", line 114, in <module>
+    _: User = Depends(require_super_admin),
+                      ^^^^^^^^^^^^^^^^^^^
+NameError: name 'require_super_admin' is not defined

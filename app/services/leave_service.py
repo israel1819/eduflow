@@ -62,12 +62,18 @@ async def review_leave(
     student_result = await db.execute(select(User).where(User.id == leave.student_id))
     student = student_result.scalar_one_or_none()
 
-    # Department check: admin can only review their own department's students
-    if reviewer.department_id != student.department_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot review leave for students outside your department",
-        )
+    from app.models.user import UserRole
+
+    # Role specific logic
+    if reviewer.role == UserRole.ADMIN:
+        if student.role != UserRole.USER:
+            raise HTTPException(status_code=403, detail="Admins can only review Student leaves")
+        if reviewer.department_id != student.department_id:
+            raise HTTPException(status_code=403, detail="Cannot review leave for students outside your department")
+            
+    if reviewer.role == UserRole.SUPER_ADMIN:
+        if student.role != UserRole.ADMIN:
+            raise HTTPException(status_code=403, detail="Super Admins can only review Faculty leaves")
 
     new_status = LeaveStatus(data.status)
     duration_days = (leave.to_date - leave.from_date).days + 1

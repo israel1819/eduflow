@@ -12,7 +12,7 @@
 # in localStorage for the same reason.
 # =============================================================================
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -128,6 +128,63 @@ async def register(
     """
     user = await register_user(data, db)
     return UserResponse.model_validate(user)
+
+
+@router.post(
+    "/register/bulk",
+    status_code=status.HTTP_201_CREATED,
+    summary="Bulk create new accounts via CSV (SUPER_ADMIN only)",
+)
+async def register_bulk(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(require_super_admin),
+):
+    """
+    Expects a CSV with columns: name, email, password, role, department_id.
+    department_id should be UUID or left blank.
+    """
+    import csv
+    import io
+    from pydantic import ValidationError
+
+    content = await file.read()
+    reader = csv.DictReader(io.StringIO(content.decode("utf-8-sig")))
+    
+    saved = 0
+    errors = []
+    
+    for i, row in enumerate(reader, start=2):
+        try:
+            clean_row = {k: (v.strip() if v and v.strip() else None) for k, v in row.items()}
+            req = RegisterRequest.model_validate(clean_row)
+            await register_user(req, db)
+            saved += 1
+        except ValidationError as ve:
+            msgs = ", ".join([f"{e['loc'][0]}: {e['msg']}" for e in ve.errors()])
+            errors.append(f"Row {i}: {msgs}")
+        except HTTPException as he:
+            errors.append(f"Row {i}: {he.detail}")
+        except Exception as e:
+            errors.append(f"Row {i}: {str(e)}")
+            
+    return {"saved": saved, "errors": errors}
+
+
+@router.get(
+    "/users",
+    response_model=list[UserResponse],
+    summary="List all users (SUPER_ADMIN only)",
+)
+async def list_users(
+    db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(require_super_admin),
+):
+    """Returns a list of all registered users in the system."""
+    from sqlalchemy import select
+    result = await db.execute(select(User).order_by(User.created_at.desc()))
+    users = result.scalars().all()
+    return [UserResponse.model_validate(u) for u in users]
 
 
 @router.patch(

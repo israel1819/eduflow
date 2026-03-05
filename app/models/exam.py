@@ -59,6 +59,8 @@ class Exam(Base):
         nullable=False,
         default=ExamStatus.DRAFT,
     )
+    admin_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    admin_results_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     # ── Relationships ─────────────────────────────────────────────────────────

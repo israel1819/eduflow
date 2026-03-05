@@ -26,7 +26,7 @@ router = APIRouter(prefix="/leave", tags=["Leave Management"])
 async def apply_leave(
     data: LeaveApplyRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_student),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Student submits a leave application.
@@ -56,7 +56,7 @@ async def apply_leave(
 )
 async def my_leaves(
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_student),
+    current_user: User = Depends(get_current_user),
 ):
     """Returns all leave applications submitted by the current student."""
     result = await db.execute(
@@ -92,13 +92,16 @@ async def get_pending_leaves(
     Returns all PENDING leave applications from students in the admin's department.
     ADMIN can only see their own department's students.
     """
-    result = await db.execute(
-        select(Leave, User)
-        .join(User, User.id == Leave.student_id)
-        .where(Leave.status == LeaveStatus.PENDING)
-        .where(User.department_id == current_user.department_id)
-        .order_by(Leave.created_at.asc())
-    )
+    query = select(Leave, User).join(User, User.id == Leave.student_id).where(Leave.status == LeaveStatus.PENDING)
+    
+    from app.models.user import UserRole
+    if current_user.role == UserRole.ADMIN:
+        query = query.where(User.department_id == current_user.department_id).where(User.role == UserRole.USER)
+    elif current_user.role == UserRole.SUPER_ADMIN:
+        query = query.where(User.role == UserRole.ADMIN)
+        
+    query = query.order_by(Leave.created_at.asc())
+    result = await db.execute(query)
     rows = result.all()
     return [
         {
@@ -158,9 +161,11 @@ async def all_leaves(
     _: User = Depends(require_super_admin),
 ):
     """Full leave history for all departments — HOD view."""
+    from app.models.user import UserRole
     result = await db.execute(
         select(Leave, User)
         .join(User, User.id == Leave.student_id)
+        .where(User.role == UserRole.ADMIN)
         .order_by(Leave.created_at.desc())
         .limit(500)  # Paginate in production
     )
@@ -169,6 +174,9 @@ async def all_leaves(
         {
             "id": str(leave.id),
             "student_name": user.name,
+            "student_email": user.email,
+            "reason": leave.reason,
+            "attachment_url": leave.attachment_url,
             "status": leave.status.value,
             "from_date": str(leave.from_date),
             "to_date": str(leave.to_date),

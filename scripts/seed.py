@@ -23,7 +23,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal, engine, Base
 from app.core.security import hash_password
 from app.models.user import User, UserRole
 from app.models.department import Department
@@ -37,9 +37,12 @@ import uuid
 
 async def seed():
     """Main seed function. Wrapped in try/except for safe rollback."""
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        
     async with AsyncSessionLocal() as db:
         try:
-            print("\n🌱 Starting EduFlow database seed...\n")
+            print("\nStarting EduFlow database seed...\n")
 
             # ── 1. Department ─────────────────────────────────────────────────
             dept = Department(
@@ -49,7 +52,7 @@ async def seed():
             )
             db.add(dept)
             await db.flush()
-            print(f"✅ Department created: {dept.name} ({dept.code})")
+            print(f"Department created: {dept.name} ({dept.code})")
 
             # ── 2. Super Admin ────────────────────────────────────────────────
             super_admin = User(
@@ -63,7 +66,7 @@ async def seed():
             )
             db.add(super_admin)
             await db.flush()
-            print(f"✅ Super Admin: {super_admin.email} / SuperAdmin@123")
+            print(f"Super Admin: {super_admin.email} / SuperAdmin@123")
 
             # ── 3. Admin users (Faculty) ──────────────────────────────────────
             admin1 = User(
@@ -86,8 +89,8 @@ async def seed():
             )
             db.add_all([admin1, admin2])
             await db.flush()
-            print(f"✅ Admin 1: {admin1.email} / Professor@123")
-            print(f"✅ Admin 2: {admin2.email} / Professor@123")
+            print(f"Admin 1: {admin1.email} / Professor@123")
+            print(f"Admin 2: {admin2.email} / Professor@123")
 
             # ── 4. Students ───────────────────────────────────────────────────
             students = []
@@ -105,7 +108,7 @@ async def seed():
                 students.append(student)
             db.add_all(students)
             await db.flush()
-            print(f"✅ 5 students created: student1@eduflow.com ... student5@eduflow.com / Student@123")
+            print(f"5 students created: student1@eduflow.com ... student5@eduflow.com / Student@123")
 
             # ── 5. Subjects ───────────────────────────────────────────────────
             subject1 = Subject(
@@ -124,7 +127,7 @@ async def seed():
             )
             db.add_all([subject1, subject2])
             await db.flush()
-            print(f"✅ Subjects: {subject1.code}, {subject2.code}")
+            print(f"Subjects: {subject1.code}, {subject2.code}")
 
             # ── 6. Exam with 5 MCQ questions ──────────────────────────────────
             exam_start = datetime.now(timezone.utc) + timedelta(hours=1)
@@ -141,7 +144,7 @@ async def seed():
             )
             db.add(exam)
             await db.flush()
-            print(f"✅ Exam created: '{exam.title}' (starts in 1 hour)")
+            print(f"Exam created: '{exam.title}' (starts in 1 hour)")
 
             # 5 MCQ questions with 4 options each
             mcq_data = [
@@ -199,7 +202,7 @@ async def seed():
                     db.add(option)
 
             await db.flush()
-            print(f"✅ 5 MCQ questions with 4 options each added to exam")
+            print(f"5 MCQ questions with 4 options each added to exam")
 
             # ── 7. Fee records for each student ───────────────────────────────
             fee_types = [
@@ -220,10 +223,10 @@ async def seed():
                     db.add(fee)
 
             await db.commit()
-            print(f"✅ 2 pending fee records created for each of 5 students")
+            print(f"2 pending fee records created for each of 5 students")
 
             print("\n" + "=" * 60)
-            print("🎉 Seed completed successfully!")
+            print("Seed completed successfully!")
             print("=" * 60)
             print("\n📋 Test Credentials:")
             print("  Super Admin : superadmin@eduflow.com / SuperAdmin@123")
@@ -237,7 +240,7 @@ async def seed():
 
         except Exception as e:
             await db.rollback()
-            print(f"\n❌ Seed failed: {e}")
+            print(f"\nSeed failed: {e}")
             raise
 
 

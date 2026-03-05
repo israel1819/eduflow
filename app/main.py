@@ -24,7 +24,7 @@ from app.core.config import settings
 from app.core.database import engine, Base, check_db_connection
 
 # ── Routers ──────────────────────────────────────────────────────────────────
-from app.routers import auth, attendance, leave, fees, results, announcements, exams, chatbot
+from app.routers import auth, attendance, leave, fees, results, announcements, exams, chatbot, department, timetables
 
 # Configure structured logging
 logging.basicConfig(
@@ -112,8 +112,12 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    # In production: restrict to your actual frontend domain
-    allow_origins=settings.CORS_ORIGINS,
+    # Combine ENV origins with robust development origins to prevent Vite port-bump CORS errors
+    allow_origins=settings.CORS_ORIGINS + [
+        f"http://localhost:{port}" for port in range(5173, 5180)
+    ] + [
+        f"http://127.0.0.1:{port}" for port in range(5173, 5180)
+    ] + ["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,     # Required for httpOnly cookie (refresh token)
     allow_methods=["*"],         # Allow all HTTP methods
     allow_headers=["*"],         # Allow all headers including Authorization
@@ -225,6 +229,8 @@ app.include_router(results.router,       prefix=API_PREFIX)
 app.include_router(announcements.router, prefix=API_PREFIX)
 app.include_router(exams.router,         prefix=API_PREFIX)
 app.include_router(chatbot.router,       prefix=API_PREFIX)
+app.include_router(department.router,    prefix=API_PREFIX)
+app.include_router(timetables.router,    prefix=API_PREFIX)
 
 
 # =============================================================================

@@ -30,6 +30,7 @@ class UserRole(str, PyEnum):
     """
     SUPER_ADMIN = "SUPER_ADMIN"
     ADMIN = "ADMIN"
+    FINANCE = "FINANCE"
     USER = "USER"
 
 

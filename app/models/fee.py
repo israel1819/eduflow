@@ -25,6 +25,7 @@ from app.core.database import Base
 
 class FeeStatus(str, PyEnum):
     PENDING = "PENDING"
+    PARTIAL = "PARTIAL"
     PAID = "PAID"
     OVERDUE = "OVERDUE"
 
@@ -91,6 +92,7 @@ class FeeRecord(Base):
 
     fee_type: Mapped[str] = mapped_column(String(100), nullable=False)  # "Tuition", "Hostel", "Exam"
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    amount_paid: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=0)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
     semester: Mapped[str | None] = mapped_column(String(20), nullable=True)  # "2024-SEM1"
 

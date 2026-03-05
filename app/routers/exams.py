@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, status, 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_admin, require_student
+from app.core.dependencies import get_current_user, require_admin, require_student, require_super_admin
 from app.core.security import verify_token
 from app.models.exam import Exam, ExamStatus
 from app.models.user import User
@@ -61,11 +61,14 @@ async def list_exams(
 ):
     """Returns published exams visible to the current user."""
     from sqlalchemy import select
-    result = await db.execute(
-        select(Exam)
-        .where(Exam.status == ExamStatus.PUBLISHED)
-        .order_by(Exam.start_time.asc())
-    )
+    from app.models.user import UserRole
+    
+    stmt = select(Exam)
+    
+    if current_user.role == UserRole.USER:
+        stmt = stmt.where(Exam.status == ExamStatus.PUBLISHED)
+        
+    result = await db.execute(stmt.order_by(Exam.start_time.asc()))
     exams = result.scalars().all()
     return [
         {
@@ -75,6 +78,8 @@ async def list_exams(
             "duration_minutes": e.duration_minutes,
             "total_marks": e.total_marks,
             "status": e.status.value,
+            "admin_comment": e.admin_comment,
+            "admin_results_comment": e.admin_results_comment,
         }
         for e in exams
     ]
@@ -96,6 +101,44 @@ async def publish_exam(
     )
     await db.commit()
     return {"message": "Exam published"}
+
+
+@router.patch(
+    "/{exam_id}/comment",
+    summary="Add comment to an exam (SUPER_ADMIN only)",
+)
+async def comment_on_exam(
+    exam_id: str,
+    comment: str = Query(..., description="Comment text"),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_super_admin),
+):
+    """Super Admin can add remarks to an exam/timetable."""
+    from sqlalchemy import update
+    await db.execute(
+        update(Exam).where(Exam.id == exam_id).values(admin_comment=comment)
+    )
+    await db.commit()
+    return {"message": "Comment added successfully"}
+
+
+@router.patch(
+    "/{exam_id}/results_comment",
+    summary="Add results comment to an exam (SUPER_ADMIN only)",
+)
+async def comment_on_exam_results(
+    exam_id: str,
+    comment: str = Query(..., description="Results comment text"),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_super_admin),
+):
+    """Super Admin can add remarks to exam results."""
+    from sqlalchemy import update
+    await db.execute(
+        update(Exam).where(Exam.id == exam_id).values(admin_results_comment=comment)
+    )
+    await db.commit()
+    return {"message": "Results comment added successfully"}
 
 
 @router.get(
